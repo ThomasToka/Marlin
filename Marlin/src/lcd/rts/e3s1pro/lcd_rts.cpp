@@ -1857,11 +1857,16 @@ void RTSSHOW::RTS_HandleData(void)
         pause_menu_response = PAUSE_RESPONSE_RESUME_PRINT;
         ui.pause_show_message(PAUSE_MESSAGE_RESUME);
         queue.inject(F("M108"));
-        // Plain SD pause resume (no active advanced-pause state).
         runout.reset();
         RTS_ShowPage(10);
-        card.startOrResumeFilePrinting();
-        print_job_timer.start();
+        // Plain SD pause resume (no active advanced-pause state). resume_print() restarts an SD print
+        // paused by M600 and its timer, and a print streamed over USB has no file to resume: starting
+        // the card here would leave it "printing" with nothing open (M27: "SD printing byte 0/0").
+        if (!TERN0(ADVANCED_PAUSE_FEATURE, did_pause_print) && card.isFileOpen())
+        {
+          card.startOrResumeFilePrinting();
+          print_job_timer.start();
+        }
         Update_Time_Value = 0;
         sdcard_pause_check = true;
         pause_action_flag = false;
