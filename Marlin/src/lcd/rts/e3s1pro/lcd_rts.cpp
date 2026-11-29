@@ -1840,6 +1840,17 @@ void RTSSHOW::RTS_HandleData(void)
             break;
           }
         #endif    
+        #if M600_PURGE_MORE_RESUMABLE
+          // A filament change (M600) is still parking, unloading or purging. load_filament() resets
+          // pause_menu_response before it waits for the answer, so a Continue pressed now would be lost
+          // and the print would wait for a second press with no Continue button left on screen.
+          // Keep this page until the printer is really waiting.
+          if (did_pause_print && !pause_menu_waiting)
+          {
+            RTS_ShowPage(8);
+            break;
+          }
+        #endif
         runout.filament_ran_out = false;
         //#if ENABLED(ADVANCED_PAUSE_FEATURE)
         //  if (did_pause_print) {
