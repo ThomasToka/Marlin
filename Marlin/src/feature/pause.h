@@ -65,6 +65,9 @@ enum PauseMessage : char {
   };
   extern PauseMenuResponse pause_menu_response;
   extern PauseMode pause_mode;
+  #if ENABLED(E3S1PRO_RTS)
+    extern bool pause_menu_waiting; // load_filament() is waiting for the Purge More / Continue answer
+  #endif
 #endif
 
 typedef struct FilamentChangeSettings {

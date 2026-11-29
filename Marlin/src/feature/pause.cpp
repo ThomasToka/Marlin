@@ -91,6 +91,9 @@ static xyze_pos_t resume_position;
 #if M600_PURGE_MORE_RESUMABLE
   PauseMenuResponse pause_menu_response;
   PauseMode pause_mode = PAUSE_MODE_PAUSE_PRINT;
+  #if ENABLED(E3S1PRO_RTS)
+    bool pause_menu_waiting = false;
+  #endif
 #endif
 
 #if ENABLED(CONFIGURE_FILAMENT_CHANGE)
@@ -306,7 +309,9 @@ bool load_filament(const float slow_load_length/*=0*/, const float fast_load_len
           #else
             TERN_(SOVOL_SV06_RTS, rts.gotoPage(ID_PurgeMore_L, ID_PurgeMore_D));
           #endif
+          TERN_(E3S1PRO_RTS, pause_menu_waiting = true);
           while (pause_menu_response == PAUSE_RESPONSE_WAIT_FOR) marlin.idle_no_sleep();
+          TERN_(E3S1PRO_RTS, pause_menu_waiting = false);
         }
       #endif
 
