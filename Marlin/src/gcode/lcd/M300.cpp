@@ -52,23 +52,13 @@ void GcodeSuite::M300() {
 
   #if ENABLED(E3S1PRO_RTS)
     if (rts_is_dacai) {
-        // Dacai: try command-register style first (0xA0..0xA3), then keep
-        // existing variable-write style fallbacks for broader compatibility.
-        const uint8_t vol = (uint8_t)lcd_rts_settings.display_volume;
-
-        // Register-byte writes: [sound_id, section_id, volume, play_mode].
-        rtscheck.RTS_SndData(0x06, 0x00A0, RegAddr_W);
-        rtscheck.RTS_SndData(0x01, 0x00A1, RegAddr_W);
-        rtscheck.RTS_SndData(vol, 0x00A2, RegAddr_W);
-        rtscheck.RTS_SndData(0x02, 0x00A3, RegAddr_W);
-
-        // Variable write of the same 4-byte payload at 0x00A0.
-        const uint8_t dacai_music_play[] = { 0x06, 0x01, vol, 0x02 };
-        rtscheck.writeVariable(SoundAddr, dacai_music_play, sizeof(dacai_music_play));
-
-        // Sovol RTS uses this 4-byte beep command family on the same SoundAddr.
-        rtscheck.RTS_SndData(0x02AF0100UL, SoundAddr);
-        rtscheck.RTS_SndData(0xFFFF0101UL, SoundAddr);
+        // DACAI F28 XGUS: register 0x02 is the one-byte buzzer timer
+        // in 10 ms units. This path does not use the DWIN audio player.
+        if (!lcd_rts_settings.display_sound || parser.ushortval('S', 1000) == 0) return;
+        const uint32_t duration_ms = parser.ushortval('P', 1000);
+        if (!duration_ms) return;
+        const uint32_t ticks = (duration_ms + 9) / 10;
+        rtscheck.RTS_SndData((int)(ticks > 255 ? 255 : ticks), 0x02, RegAddr_W);
     }
     else {
       // DWIN T5L: original StartSoundSet command works correctly.
